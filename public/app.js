@@ -1,3 +1,4 @@
+import { createMessages } from './messages.js';
 import { createAnswers } from './answers.js';
 import { createCapture } from './capture.js';
 import { createPasskeys } from './passkeys.js';
@@ -21,7 +22,7 @@ function date(value) { if (!value) return 'Not recorded'; const d = new Date(val
 function empty(id, text) { $(id).replaceChildren(element('p', text, 'empty')); }
 function resetWorkspace() {
   loginAttempt++; passkeys.cancel(); message('passkey-setup-message');
-  generation++; session = null; clearTimeout(expiryTimer); answers.reset(); capture.reset();
+  generation++; session = null; clearTimeout(expiryTimer); answers.reset(); capture.reset(); messages.reset(); $('msg-tab').hidden = true;
   recordsAttempt++; recordsLoaded = false;
   searchAttempt++; evidenceAttempt++;
   $('workspace').hidden = true; $('login-view').hidden = false; $('password').value = '';
@@ -47,11 +48,11 @@ async function signOut(note = 'You have signed out.') {
 async function api(action, payload) {
   if (!session) throw new Error('Please sign in.');
   const currentGeneration = generation;
-  const endpoint = action.startsWith('answer-') ? '/api/answer' : '/api/knowledge';
+  const endpoint = action === 'messages' ? '/api/messages' : action.startsWith('answer-') ? '/api/answer' : '/api/knowledge';
   const response = await fetch(payload ? endpoint : `${endpoint}?action=${encodeURIComponent(action)}`, {
     method: payload ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(action.startsWith('answer-') ? 60000 : 15000),
     headers: { Authorization: `Bearer ${session.accessToken}`, ...(payload ? { 'Content-Type': 'application/json' } : {}) },
-    ...(payload ? { body: JSON.stringify({ ...payload, action }) } : {}),
+    ...(payload ? { body: JSON.stringify(action === 'messages' ? payload : { ...payload, action }) } : {}),
   });
   let data;
   try { data = await response.json(); } catch { throw new Error(response.status === 429 ? 'Too many requests. Wait a minute before trying again.' : 'The application service is unavailable.'); }
@@ -60,7 +61,7 @@ async function api(action, payload) {
     await signOut(data.error || 'Please sign in again.');
     throw new Error(data.error || 'Access was not approved.');
   }
-  if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+  if (!response.ok) throw Object.assign(new Error(data.error || 'The request could not be completed.'), { status: response.status });
   return data;
 }
 async function showEvidence(id) {
@@ -186,15 +187,20 @@ function renderSearch(rows) {
 }
 async function loadView(name) {
   for (const item of document.querySelectorAll('[data-view]')) { if (item.dataset.view === name) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current'); }
-  for (const view of ['ask', 'answer', 'capture', 'sources', 'decisions']) $(`view-${view}`).hidden = view !== name;
+  if (name !== 'messages') messages.reset();
+  for (const view of ['ask', 'messages', 'answer', 'capture', 'sources', 'decisions']) $(`view-${view}`).hidden = view !== name;
   message('workspace-message');
+  if (name === 'messages') return messages.open();
   if (name === 'answer') return answers.open();
   if (name === 'ask') { if (!recordsLoaded && !$('record-browse').hidden) await loadRecords(); return; }
   if (name === 'capture') return;
   const container = name === 'sources' ? 'source-list' : 'decision-list';
   empty(container, 'Loading your record…');
   try {
+    const current = generation;
     const { rows } = await api(name);
+    const coverage = name === 'sources' && !$('msg-tab').hidden ? await api('message-coverage') : { rows: [] };
+    if (!session || current !== generation) return;
     $(container).replaceChildren();
     if (!rows.length) { empty(container, name === 'sources' ? 'Your record has no sources yet. Choose Add to myPKR to prepare your first request.' : 'Your record has no decision entries to show yet.'); return; }
     const getDate = row => name === 'sources' ? row.created_at : row.effective_at;
@@ -202,6 +208,8 @@ async function loadView(name) {
     for (const row of newestFirst(rows, getDate)) {
       const { card, body } = resultRow(name === 'sources' ? row.source_name : row.statement, getDate(row), name === 'sources' ? 'Date cataloged' : 'Effective date');
       if (name === 'sources') {
+        const details = coverage.rows.find(item => item.source === row.id);
+        if (details) body.append(element('p', messages.describe(details), 'meta'));
         body.append(element('span', row.sync_status, 'status-tag'), element('p', `Type: ${row.source_type} · Cataloged: ${date(row.created_at)} · Last sync: ${date(row.last_synced_at)}`, 'meta'));
       } else {
         body.append(element('span', row.status, 'status-tag'), element('p', `Effective: ${date(row.effective_at)}${row.supersedes_id ? ' · Linked to an earlier decision' : ''}`, 'meta'));
@@ -213,6 +221,7 @@ async function loadView(name) {
     }
   } catch (error) { empty(container, 'Your records could not be loaded. Try again before drawing conclusions about what is saved.'); message('workspace-message', error.message, true); }
 }
+const messages = createMessages(api);
 const answers = createAnswers({ api, showEvidence });
 const capture = createCapture({ findRecord(title) {
   void loadView('ask');
@@ -232,6 +241,7 @@ async function acceptSession(data) {
     const summary = await api('summary');
     if (generation !== acceptedGeneration || !session) throw new Error('Session changed. Please sign in again.');
     if (document.hidden) throw new Error('Return to myPKR and unlock again.');
+    $('msg-tab').hidden = summary.messagesEnabled !== true;
     $('account-email').textContent = session.email || 'Approved account';
     for (const [id, field] of [['source-count', 'sources'], ['record-count', 'records'], ['passage-count', 'passages'], ['decision-count', 'decisions']]) $(id).textContent = Number(summary[field]).toLocaleString();
     $('login-view').hidden = true; $('workspace').hidden = false;

@@ -105,3 +105,21 @@ test('recent records and generic evidence exclude phone message parents before l
     }
   } finally { globalThis.fetch=oldFetch; globalThis.Netlify=oldNetlify; }
 });
+
+test('browser omits empty filters, preserves full international address and rejects blank or reversed searches',async () => {
+  const { messageFilters } = await import('../public/messages.js');
+  const fields = {query:'',person:'',by:'address',timeZone:'America/New_York',order:'newest'};
+  assert.throws(()=>messageFilters(fields));
+  assert.throws(()=>messageFilters({...fields,from:'2025-10-10',to:'2025-10-09'}));
+  const req = messageFilters({...fields,person:'+1 (202) 555-0142',attachment:'no'});
+  assert.deepEqual(req,{action:'search',order:'newest',timeZone:fields.timeZone,
+    participant:{by:'address',value:'+12025550142'},hasAttachment:false});
+  assert.equal(messageInput(req).rpc,'search_messages_v1');
+});
+
+test('the browser module has no persistent cache, HTML injection, AI endpoint or public fixture data',async () => {
+  const js=await readFile('public/messages.js','utf8');
+  assert.doesNotMatch(js,/innerHTML|insertAdjacentHTML|localStorage|sessionStorage|indexedDB|location\.|\/api\/answer|fetch\(/);
+  const { readdir }=await import('node:fs/promises');
+  for(const name of await readdir('public')) assert.doesNotMatch(name,/\.(xml|sql|ndjson|zip|json|py)$/);
+});

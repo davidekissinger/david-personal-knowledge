@@ -2,7 +2,7 @@ import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 // Copy only the public allowlist. Never copy the repo root or an export directory.
-const textAssets = new Set(['index.html', 'app.js', 'styles.css', 'answers.js', 'list-ui.js', 'capture.js', 'install.js', 'passkeys.js', 'manifest.webmanifest']);
+const textAssets = new Set(['index.html', 'app.js', 'styles.css', 'answers.js', 'messages.js', 'list-ui.js', 'capture.js', 'install.js', 'passkeys.js', 'manifest.webmanifest']);
 const iconSizes = new Map([['pkr-icon-192.png', 192], ['pkr-icon-512.png', 512], ['apple-touch-icon.png', 180], ['favicon-32.png', 32]]);
 const allowed = new Set([...textAssets, ...iconSizes.keys()]);
 await rm('dist', { recursive: true, force: true });

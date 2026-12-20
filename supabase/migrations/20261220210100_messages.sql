@@ -137,12 +137,14 @@ create policy published_messages on public.message_releases for select to authen
 create policy record_publication on public.records as restrictive for select to authenticated
  using (message_release_id is null or (record_status in ('active','closed')
    and message_release_id in (select id from public.message_releases)));
-create policy message_read on public.message_index for select to authenticated
- using (owner_id=(select auth.uid()) and record_id in (
-   select id from public.records where message_release_id is not null));
-create policy participant_read on public.message_participants for select to authenticated
- using (owner_id=(select auth.uid()) and record_id in (
-   select id from public.records where message_release_id is not null));
+-- Keep parent checks keyed by record, including direct reads. OFFSET 0
+-- avoids rebuilding a hash of the entire visible vault on each detail lookup.
+create policy message_read on public.message_index for select to authenticated using (owner_id=(select auth.uid()) and exists (
+ select 1 from public.records r where r.id=message_index.record_id and r.message_release_id is not null offset 0));
+create policy participant_read on public.message_participants for select to authenticated using (owner_id=(select auth.uid()) and exists (
+ select 1 from public.records r where r.id=message_participants.record_id and r.message_release_id is not null offset 0));
+alter policy passages_record_visible on public.passages using (exists (
+ select 1 from public.records r where r.id=passages.record_id and r.owner_id=passages.owner_id offset 0));
 
 create function private.guard_message_binding() returns trigger
 language plpgsql security invoker set search_path='' as $$

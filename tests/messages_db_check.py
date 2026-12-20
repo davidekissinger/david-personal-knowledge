@@ -109,6 +109,9 @@ def checked(c, tmp):
             assert got == check["ordinals"], got
         else:
             assert sorted(got) == check["ordinalsUnordered"]
+    if os.getenv('MY_MESSAGES_BROWSER') == '1':
+        from messages_browser import browser_checks
+        browser_checks(rpc, one("select public.message_coverage_v1()"))
     rev = out["revision"]
     for row in rows:
         detail = rpc(dict(action="read", id=row["id"], revision=rev))

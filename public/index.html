@@ -36,13 +36,64 @@
     <section id="workspace" hidden>
       <div class="workspace-top"><div><p class="eyebrow">My life. My words. My record.</p><h1 id="workspace-title" tabindex="-1">My record</h1><p class="record-intro">Memories, documents, and decisions that matter to you.</p></div><div class="workspace-actions"><button type="button" data-open-view="capture">+ Add to myPKR</button><button type="button" class="secondary" id="settings-open" aria-controls="my-settings">My settings</button></div></div>
       <p id="workspace-message" class="message" role="status" aria-live="polite"></p>
-      <nav class="tabs" aria-label="My record views"><button data-view="ask" aria-current="page">My record</button><button data-view="capture">Add to myPKR</button><button data-view="sources">My sources</button><button data-view="decisions">My decisions</button></nav>
+      <nav class="tabs" aria-label="My record views"><button data-view="ask" aria-current="page">My record</button><button id="msg-tab" data-view="messages" hidden>My messages</button><button data-view="capture">Add to myPKR</button><button data-view="sources">My sources</button><button data-view="decisions">My decisions</button></nav>
       <section id="view-ask" class="panel record-panel" aria-labelledby="search-title">
         <h2 id="search-title" class="sr-only">Search my record</h2>
         <form id="search-form"><label for="question">Find something in my record…</label><div class="search-row"><input id="question" type="search" minlength="2" maxlength="500" placeholder="A person, memory, milestone, or phrase" required><button type="submit" id="search-button">Search my record</button></div><details id="search-options" class="search-options"><summary>Search options</summary><label class="check"><input id="include-history" type="checkbox"> Include earlier versions of my records</label><div id="search-order-slot"></div></details></form>
         <p class="field-hint">Search covers information already saved to your record.</p>
         <p id="search-message" class="message" role="status" aria-live="polite"></p><button id="show-recent" type="button" class="secondary" hidden>Back to recent records</button><div id="search-results"></div>
         <section id="record-browse" aria-labelledby="record-browse-title"><div class="section-heading record-list-heading"><div><h2 id="record-browse-title">Recent records</h2><p class="field-hint">Newest first by record date. Undated entries appear last. Up to 30 records.</p></div><button id="refresh-records" type="button" class="secondary">Refresh</button></div><p id="record-browse-message" class="message" role="status" aria-live="polite"></p><div id="record-list"></div></section>
+      </section>
+      <section id="view-messages" class="panel" hidden aria-labelledby="messages-title">
+        <div id="msg-find">
+          <div class="section-heading">
+            <h2 id="messages-title" tabindex="-1">My messages</h2>
+            <button class="secondary" type="button" id="msg-clear">Clear filters</button>
+          </div>
+          <p id="msg-coverage" class="field-hint" role="status"></p>
+          <form id="msg-form" autocomplete="off" role="search" aria-label="My messages">
+            <div class="msg-query">
+              <label>Message text<input type="search" name="query" placeholder="Search words or a phrase" spellcheck="false"></label>
+              <label>Match<select name="mode"><option value="words">All words</option><option value="phrase">Exact phrase</option></select></label>
+              <button type="submit" id="msg-submit">Search messages</button>
+            </div>
+            <div class="msg-filters">
+              <label>Find by<select name="by"><option value="name">Name</option><option value="address">Address</option></select></label>
+              <label><span id="msg-person-label">Person or group</span><input name="person" type="search" maxlength="200" spellcheck="false" placeholder="Recorded name"></label>
+              <label>From<input type="date" name="from"></label>
+              <label>Through<input type="date" name="to"></label>
+            </div>
+            <details id="msg-extra">
+              <summary>More filters</summary>
+              <div class="msg-more-grid">
+                <label>Direction<select name="direction"><option value="">Both directions</option><option value="received">Received</option><option value="sent">Sent</option></select></label>
+                <label>Channel<select name="channel"><option value="">SMS and MMS</option><option value="sms">SMS</option><option value="mms">MMS</option></select></label>
+                <label>Attachment<select name="attachment"><option value="">Any</option><option value="yes">Listed</option><option value="no">None listed</option></select></label>
+                <label>Time zone<select name="timeZone"><option>America/New_York</option><option>UTC</option></select></label>
+              </div>
+            </details>
+            <div class="msg-toolbar">
+              <p class="field-hint" id="msg-zone"></p>
+              <label>Order<select name="order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+            </div>
+          </form>
+          <div id="msg-list" aria-label="Matching messages"></div>
+          <button type="button" id="msg-next" class="secondary" hidden>Load more</button>
+        </div>
+        <section id="msg-conversation" aria-labelledby="msg-heading" hidden>
+          <button type="button" class="secondary" id="msg-back">← Back to results</button>
+          <h2 id="msg-heading" tabindex="-1">Conversation</h2>
+          <p class="field-hint" id="msg-scope"></p>
+          <button type="button" class="secondary" id="msg-before" hidden>Earlier messages</button>
+          <div id="msg-thread"></div>
+          <button type="button" class="secondary" id="msg-after" hidden>Later messages</button>
+        </section>
+        <p class="message" role="status" id="msg-status" aria-live="polite"></p>
+        <dialog id="msg-source" aria-labelledby="msg-source-title">
+          <div class="section-heading"><h2 id="msg-source-title">Message source</h2>
+            <button type="button" class="secondary" id="msg-close">Close</button></div>
+          <div id="msg-detail"></div>
+        </dialog>
       </section>
       <section id="view-capture" class="panel" hidden aria-labelledby="capture-title">
         <div class="section-heading"><div><p class="eyebrow">My story, with its sources</p><h2 id="capture-title">Add to myPKR</h2></div><span class="badge subtle">Save through ChatGPT</span></div>
