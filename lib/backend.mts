@@ -9,7 +9,11 @@ export async function connect(request: Request, read: (name: string) => string |
     let response: Response;
     try {
       response = await fetcher(`${url}${path}`, { ...options, headers: { ...headers, ...options.headers }, signal: AbortSignal.timeout(10000) });
-    } catch { throw new AppError(503, 'The data service is temporarily unavailable.'); }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') throw new AppError(504, 'The data request timed out.');
+      throw new AppError(503, 'The data service is temporarily unavailable.');
+    }
+    if (response.status === 429) throw new AppError(429, 'Too many requests. Try again in a minute.');
     if (response.status === 401) throw new AppError(401, 'Your session expired. Please sign in again.');
     if (response.status === 403) throw new AppError(403, 'This account is not approved for the archive.');
     if (!response.ok) {
@@ -40,6 +44,7 @@ export async function recentRecords(call: (path: string) => Promise<unknown>) {
   const query = new URLSearchParams({
     select: 'id,title,occurred_at,record_status,author_name,source:sources!records_source_owner_fk!inner(source_name),passages:passages!passages_record_owner_fk(id)',
     record_status: 'in.(active,closed)',
+    record_type: 'neq.phone_message',
     'source.sync_status': 'neq.revoked',
     order: 'occurred_at.desc.nullslast,id.asc',
     'passages.order': 'ordinal.asc,id.asc',

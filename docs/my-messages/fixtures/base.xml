@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='utf-8'?>
+<smses count="12">
+  <sms date="1741496399000" type="1" address="+12025550142" contact_name="Alex Example" body="The north gate opens early." read="1" />
+  <sms date="1741496400000" type="1" address="+12025550142" contact_name="Alex Example" body="Meet by the garden gate." read="1" />
+  <sms date="1741503300000" type="2" address="+12025550142" contact_name="Alex Example" body="The garden gate?" read="1" />
+  <mms date="1741503900000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo01" tr_id="test-demo01" m_type="132">
+    <parts>
+      <part seq="1" ct="text/plain" text="at noon." />
+      <part seq="0" ct="text/plain" text="Group rehearsal" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <mms date="1741503900000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo02" tr_id="test-demo02" m_type="132">
+    <parts>
+      <part seq="0" ct="image/jpeg" data="" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <mms date="1741503900000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo03" tr_id="test-demo03" m_type="132">
+    <parts>
+      <part seq="0" ct="image/jpeg" data="" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <mms date="1741504200000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo04" tr_id="test-demo04" m_type="132">
+    <parts>
+      <part seq="0" ct="text/plain" text="Garden gate update" />
+      <part seq="1" ct="text/x-vcard" data="VEVTVF9PTkxZ" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <sms date="1741515660000" type="1" address="+12025550143" contact_name="Blair Demo" body="The price dropped 30%_today. &lt;b&gt;Sample&lt;/b&gt; &amp; 🧭" read="1" />
+  <sms date="1741521660000" type="1" address="+12025550142" contact_name="Alex Example" body="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa silver lantern by the lake." read="1" />
+  <mms date="1741532400000" msg_box="1" address="null" contact_name="(Unknown)" m_id="demo05" tr_id="test-demo05" m_type="132">
+    <parts>
+      <part seq="0" ct="text/plain" text="Uncertain thread example" />
+    </parts>
+    <addrs />
+  </mms>
+  <sms date="1741579199999" type="2" address="+12025550142" contact_name="Alex Example" body="Last note of the day." read="1" />
+  <sms date="1741579200000" type="2" address="+12025550142" contact_name="Alex Example" body="Next day." read="1" />
+</smses>

@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<smses count="1">
+  <mms date="1741504200000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo04" tr_id="test-demo04" m_type="132">
+    <parts>
+      <part seq="0" ct="text/plain" text="Changed observation for review." />
+      <part seq="1" ct="text/x-vcard" data="VEVTVF9PTkxZ" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+</smses>

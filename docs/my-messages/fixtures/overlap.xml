@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<smses count="5">
+  <sms date="1741496400000" type="1" address="+12025550142" contact_name="Alex Renamed" body="Meet by the garden gate." read="1" />
+  <mms date="1741503900000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo02" tr_id="test-demo02" m_type="132">
+    <parts>
+      <part seq="0" ct="image/jpeg" data="" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <mms date="1741503900000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo03" tr_id="test-demo03" m_type="132">
+    <parts>
+      <part seq="0" ct="image/jpeg" data="" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <mms date="1741504200000" msg_box="1" address="+12025550142~+12025550143" contact_name="Alex Example, Blair Demo" m_id="demo04" tr_id="test-demo04" m_type="132">
+    <parts>
+      <part seq="0" ct="text/plain" text="Garden gate update" />
+      <part seq="1" ct="text/x-vcard" data="VEVTVF9PTkxZ" />
+    </parts>
+    <addrs>
+      <addr type="137" address="+12025550142" />
+      <addr type="151" address="insert-address-token" />
+      <addr type="130" address="+12025550143" />
+    </addrs>
+  </mms>
+  <sms date="1741600800000" type="1" address="+12025550142" contact_name="Alex Example" body="Check the garden gate again." read="1" />
+</smses>

@@ -29,3 +29,13 @@ drive-inventory.json
 verification-report.json
 chatgpt-ingestion-*.json
 sql-*/
+*.xml
+!docs/my-messages/fixtures/base.xml
+!docs/my-messages/fixtures/overlap.xml
+!docs/my-messages/fixtures/conflict.xml
+*.sqlite*
+*.ndjson
+messages-*.json
+message-*.sql
+review.json
+receipt.json

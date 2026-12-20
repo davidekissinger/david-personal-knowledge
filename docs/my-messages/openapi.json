@@ -1,0 +1,871 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "myPKR · My messages",
+    "version": "1.0.0",
+    "description": "Proposed private read contract. All examples are fictional. Same-origin POST only. Body limit 16 KiB. No upload or mutation endpoint."
+  },
+  "paths": {
+    "/api/messages": {
+      "post": {
+        "operationId": "queryMyMessages",
+        "summary": "Search my messages, open context or read source evidence",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Search"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Context"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Read"
+                  }
+                ]
+              },
+              "examples": {
+                "search": {
+                  "value": {
+                    "action": "search",
+                    "query": "garden gate",
+                    "mode": "phrase",
+                    "order": "oldest",
+                    "limit": 1
+                  }
+                },
+                "context": {
+                  "value": {
+                    "action": "context",
+                    "id": "a0000000-0000-4000-8000-000000000002",
+                    "revision": "fixture_1",
+                    "before": 0,
+                    "after": 0
+                  }
+                },
+                "read": {
+                  "value": {
+                    "action": "read",
+                    "id": "a0000000-0000-4000-8000-000000000002",
+                    "revision": "fixture_1"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Only authorized results matching the requested action. All responses use no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Window"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Detail"
+                    }
+                  ]
+                },
+                "examples": {
+                  "search": {
+                    "value": {
+                      "action": "search",
+                      "revision": "fixture_1",
+                      "items": [
+                        {
+                          "id": "a0000000-0000-4000-8000-000000000002",
+                          "occurredAt": "2025-03-09T05:00:00.000Z",
+                          "channel": "sms",
+                          "direction": "received",
+                          "label": "Alex Example",
+                          "threadQuality": "resolved",
+                          "preview": "Meet by the garden gate.",
+                          "hasAttachment": false,
+                          "bodyState": "text"
+                        }
+                      ],
+                      "next": {
+                        "id": "a0000000-0000-4000-8000-000000000002",
+                        "revision": "fixture_1"
+                      }
+                    }
+                  },
+                  "context": {
+                    "value": {
+                      "action": "context",
+                      "revision": "fixture_1",
+                      "anchorId": "a0000000-0000-4000-8000-000000000002",
+                      "items": [
+                        {
+                          "id": "a0000000-0000-4000-8000-000000000002",
+                          "occurredAt": "2025-03-09T05:00:00.000Z",
+                          "channel": "sms",
+                          "direction": "received",
+                          "label": "Alex Example",
+                          "threadQuality": "resolved",
+                          "preview": "Meet by the garden gate.",
+                          "hasAttachment": false,
+                          "bodyState": "text"
+                        }
+                      ],
+                      "hasEarlier": true,
+                      "hasLater": true
+                    }
+                  },
+                  "read": {
+                    "value": {
+                      "action": "read",
+                      "revision": "fixture_1",
+                      "message": {
+                        "id": "a0000000-0000-4000-8000-000000000002",
+                        "occurredAt": "2025-03-09T05:00:00.000Z",
+                        "channel": "sms",
+                        "direction": "received",
+                        "label": "Alex Example",
+                        "threadQuality": "resolved",
+                        "preview": "Meet by the garden gate.",
+                        "hasAttachment": false,
+                        "bodyState": "text"
+                      },
+                      "body": "Meet by the garden gate.",
+                      "subject": null,
+                      "participants": [
+                        {
+                          "role": "from",
+                          "label": "Alex Example",
+                          "address": "+12025550142",
+                          "isSelf": false,
+                          "basis": "explicit"
+                        }
+                      ],
+                      "attachmentKinds": [],
+                      "locator": "Backup A · part 1 · entry 2 · SMS",
+                      "citations": [
+                        {
+                          "passageId": "b0000000-0000-4000-8000-000000000002",
+                          "ordinal": 0,
+                          "start": 0,
+                          "end": 24,
+                          "locator": "Backup A · part 1 · entry 2 · SMS"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or cursor syntax",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner, origin or vault denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, disabled or inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not supported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale page or evidence revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload exceeds permitted bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Expected application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Data service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Data service timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ownerSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Cursor": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ]
+      },
+      "ParticipantFilter": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "address"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "by",
+          "value"
+        ]
+      },
+      "Search": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "search"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "words",
+              "phrase"
+            ],
+            "default": "words"
+          },
+          "participant": {
+            "$ref": "#/components/schemas/ParticipantFilter"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "default": "America/New_York"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "received",
+              "sent"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "mms"
+            ]
+          },
+          "hasAttachment": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "oldest"
+            ],
+            "default": "newest"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 25
+          },
+          "after": {
+            "$ref": "#/components/schemas/Cursor"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "query"
+            ]
+          },
+          {
+            "required": [
+              "participant"
+            ]
+          },
+          {
+            "required": [
+              "from"
+            ]
+          },
+          {
+            "required": [
+              "to"
+            ]
+          },
+          {
+            "required": [
+              "direction"
+            ]
+          },
+          {
+            "required": [
+              "channel"
+            ]
+          },
+          {
+            "required": [
+              "hasAttachment"
+            ]
+          }
+        ],
+        "description": "Validate trimmed terms, supported IANA zone and ordered inclusive dates. When query is absent omit mode. Intersection of supplied filters. Keep filters fixed while paging.",
+        "dependentRequired": {
+          "mode": [
+            "query"
+          ]
+        }
+      },
+      "Context": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "context"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "default": 10
+          },
+          "after": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "default": 10
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "revision"
+        ]
+      },
+      "Read": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "read"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "revision"
+        ]
+      },
+      "Hit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "mms"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "received",
+              "sent"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "threadQuality": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "isolated"
+            ]
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasAttachment": {
+            "type": "boolean"
+          },
+          "bodyState": {
+            "type": "string",
+            "enum": [
+              "text",
+              "no_plain_text"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "channel",
+          "direction",
+          "label",
+          "threadQuality",
+          "preview",
+          "hasAttachment",
+          "bodyState"
+        ]
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "passageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          },
+          "locator": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "passageId",
+          "ordinal",
+          "start",
+          "end",
+          "locator"
+        ]
+      },
+      "Participant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "from",
+              "to",
+              "cc",
+              "bcc",
+              "unknown"
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isSelf": {
+            "type": "boolean"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "self_alias",
+              "placeholder",
+              "fallback",
+              "unresolved"
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "label",
+          "address",
+          "isSelf",
+          "basis"
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "search"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "maxItems": 50
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "revision",
+          "items",
+          "next"
+        ]
+      },
+      "Window": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "context"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "anchorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "maxItems": 41
+          },
+          "hasEarlier": {
+            "type": "boolean"
+          },
+          "hasLater": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "revision",
+          "anchorId",
+          "items",
+          "hasEarlier",
+          "hasLater"
+        ]
+      },
+      "Detail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "read"
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Hit"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 65536
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            },
+            "maxItems": 200
+          },
+          "attachmentKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "image",
+                "audio",
+                "video",
+                "contact",
+                "calendar",
+                "other"
+              ]
+            },
+            "maxItems": 6
+          },
+          "locator": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "action",
+          "revision",
+          "message",
+          "body",
+          "subject",
+          "participants",
+          "attachmentKinds",
+          "locator",
+          "citations"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "error",
+          "requestId"
+        ]
+      }
+    }
+  }
+}
