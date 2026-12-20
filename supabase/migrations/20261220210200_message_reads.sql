@@ -36,13 +36,15 @@ declare
  person jsonb := arg->'participant';
  val text := btrim(person->>'value');
  oldest boolean := coalesce(arg->>'order','newest')='oldest';
- n integer := coalesce((arg->>'limit')::integer,25);
- cursor_id uuid := (arg#>>'{after,id}')::uuid;
+ n integer;
+ cursor_id uuid;
  anchor timestamptz;
  ids uuid[];
  next_cursor jsonb;
 begin
  if v is null or not private.message_owner_confirmed() then return '{"status":403}'; end if;
+ n := coalesce((arg->>'limit')::integer,25);
+ cursor_id := (arg#>>'{after,id}')::uuid;
  if jsonb_typeof(arg) is distinct from 'object' or octet_length(arg::text)>16384
   or arg->>'action' is distinct from 'search'
   or arg-array['action','query','mode','timeZone','from','to','participant','order','direction','channel','hasAttachment','limit','after'] <> '{}'
@@ -56,7 +58,7 @@ begin
   or arg->>'channel' not in ('sms','mms') or arg->>'direction' not in ('sent','received')
   or (person is not null and (person-array['by','value']<>'{}' or coalesce(person->>'by','') not in ('name','address')
     or jsonb_typeof(person->'value') is distinct from 'string' or length(val) not between 1 and 200))
-  or (arg?'after' and (cursor_id is null or (arg->'after')-array['id','revision']<>'{}'
+  or (arg?'after' and (cursor_id is null or length(arg#>>'{after,id}')<>36 or (arg->'after')-array['id','revision']<>'{}'
       or jsonb_typeof(arg#>'{after,revision}') is distinct from 'string' or arg#>>'{after,revision}' !~ '^[A-Za-z0-9_-]{1,128}$'))
   or arg->>'from' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or arg->>'to' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
   or zone !~ '^(UTC|[A-Za-z_]+/[A-Za-z0-9_+/-]+)$'
@@ -129,9 +131,10 @@ declare
  check_status int := private.message_anchor_check(arg,'context');
  hit public.message_index;
  earlier uuid[]; later uuid[];
- b int := coalesce((arg->>'before')::int,10); a int := coalesce((arg->>'after')::int,10);
+ b int; a int;
 begin
  if check_status<>200 then return jsonb_build_object('status',check_status); end if;
+ b := coalesce((arg->>'before')::int,10); a := coalesce((arg->>'after')::int,10);
  if b not between 0 and 20 or a not between 0 and 20 then return '{"status":400}'; end if;
  select * into hit from public.message_index where record_id=(arg->>'id')::uuid;
  if not found then return '{"status":404}'; end if;

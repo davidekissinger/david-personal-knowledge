@@ -146,6 +146,11 @@ def checked(c, tmp):
             denied()
             assert rpc(dict(action='read', id=rows[0]['id'], revision=rev))['status'] in (403, 404, 409)
     c.execute('reset role')
+    export = (FIX.parents[2] / 'scripts/messages_export.sql').read_text()
+    export = export[export.index('with binding'):export.rindex('commit;')].replace(":'owner'", "'"+str(A)+"'").replace(":'stream'", "'"+receipt['stream']+"'")
+    exported = [record[0] for record in c.execute(export)]
+    assert len(exported) == 12
+    assert {r['id']:r['body'] for r in exported} == {r['id']:r['body'] for r in rows}
     fails(lambda: c.execute("update public.message_participants set owner_id=%s",(B,)))
     fails(lambda: c.execute("update public.records set message_release_id=null,record_type='note'"))
     other, _ = prepared('overlap')
@@ -168,6 +173,15 @@ def checked(c, tmp):
     run(next(conflict.glob('batch-*')))
     assert run(conflict/'verify.sql')['held'] == 1
     fails(lambda: run(conflict/'publish.sql'))
+    # Exact reviewed omission scope is mandatory, even for a single hold.
+    with c.transaction(force_rollback=True):
+        r = adapter.verify(conflict)
+        args = (A, r['stream'], r['release'], r['plan'])
+        sql = "select private.exclude_message_holds_v1(%s,%s,%s,%s,%s)"
+        fails(lambda: one(sql, (*args,'wrong')))
+        approval = adapter.sha(b"1:1:conflicting_identity")
+        assert one(sql, (*args, approval)) == 1
+        assert run(conflict/'verify.sql')['excluded'] == 1
     run(conflict/'withdraw.sql')
     run(other/'withdraw.sql')
     actor()

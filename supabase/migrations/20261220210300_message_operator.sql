@@ -215,4 +215,36 @@ end $$;
 revoke all on function private.message_guard(uuid,uuid),private.message_batch_digest(uuid,int),
  private.stage_messages_v1(uuid,uuid,uuid,text,text,text,int,int,int,text,text),
  private.finish_messages_v1(uuid,uuid,uuid,text,text) from public,anon,authenticated;
+-- An operator must review the exact held locations and approve the resulting
+-- omission list. Retain only reason codes and locators for excluded events.
+create function private.exclude_message_holds_v1(who uuid,stream_key uuid,rel uuid,plan_hash text,
+ approved text) returns int language plpgsql security invoker set search_path='' as $$
+declare v uuid:=private.message_guard(who,stream_key); job private.message_jobs;
+ actual text; num int; changed int;
+begin
+ select j.* into job from private.message_jobs j join private.message_streams st using(source_id)
+ join public.message_releases l on l.id=j.release_id join public.sources s on s.id=j.source_id
+ where j.release_id=rel and j.vault_id=v and j.owner_id=who and j.plan=plan_hash and st.stream=stream_key
+  and s.sync_status<>'revoked' and s.access_scope='private' and s.metadata->>'importer'='messages-v1'
+  and s.external_id='messages-v1/'||stream_key and l.state='staging' for update of j,l,s;
+ if not found or job.batch_count<>(select count(*) from private.message_batches where release_id=rel) then
+   raise exception 'Release unavailable or incomplete'; end if;
+ select encode(sha256(convert_to(string_agg(part||':'||ordinal||':'||reason,',' order by part,ordinal),'UTF8')),'hex')
+ into actual from private.message_occurrences where release_id=rel and disposition='held';
+ if actual is null or actual is distinct from approved then raise exception 'Review held list first'; end if;
+ changed := 0;
+ for num in select distinct batch from private.message_occurrences where release_id=rel and disposition='held' loop
+   if (select stored_digest from private.message_batches where release_id=rel and batch=num)
+     is distinct from private.message_batch_digest(rel,num) then raise exception 'Receipt mismatch'; end if;
+   with excluded as (
+     update private.message_occurrences set disposition='excluded',evidence=null,provider=null,slot=null
+       where release_id=rel and batch=num and disposition='held' returning 1
+   ) select changed+count(*) into changed from excluded;
+   update private.message_batches set stored_digest=private.message_batch_digest(rel,num)
+     where release_id=rel and batch=num;
+ end loop;
+ update private.message_jobs set verified_at=null where release_id=rel;
+ return changed;
+end $$;
+revoke all on function private.exclude_message_holds_v1(uuid,uuid,uuid,text,text) from public,anon,authenticated;
 commit;

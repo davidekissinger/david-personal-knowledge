@@ -84,7 +84,7 @@ def xml_rows(path: Path) -> Iterator:
     # split across input chunks. Forbid DTDs even with no declared entities.
     with path.open("rb") as src:
         head = src.read(2048).removeprefix(b"\xef\xbb\xbf")
-        if head.startswith(b"<?xml ") and (b"?>" not in head or
+        if re.match(br"<\?xml\s", head) and (b"?>" not in head or
                 re.search(br"""encoding\s*=\s*['"](?!utf-?8['"])""", head.split(b"?>")[0], re.I)):
             raise ImportErrorSafe("UTF-8 is required.")
         src.seek(0)
@@ -157,6 +157,8 @@ def parties(node, cfg: Profile, incoming: bool):
         uncertain |= len(senders) != 1 or any(p["isSelf"] for p in senders)
     else:
         uncertain |= any(not p["isSelf"] for p in senders) or len(senders) > 1
+    if not sms and incoming and not any(p["isSelf"] for p in entries):
+        uncertain = True
     if not sms and raw:
         declared = {address(a, cfg.region) for a in raw.split("~") if optional(a)}
         uncertain |= bool(declared - aliases - others)
@@ -170,6 +172,8 @@ def parties(node, cfg: Profile, incoming: bool):
         label = label or next(iter(others))[1]
     if len(label or "") > 160:
         label = None
+    if incoming and (len(senders) != 1 or senders[0]["isSelf"] or not senders[0]["normalized"]):
+        label = "Sender unknown"
     return entries, sorted(others) if others and not uncertain else None, label
 
 
@@ -273,6 +277,8 @@ def prepare(paths: list[Path], cfg: Profile, output: Path):
                     stats[node.tag] += 1
                     stats["ignoredDataAttributesWithValue"] += sum(bool(x.get("data")) for x in node.iter())
                     try:
+                        if any(x.text and x.text.strip() or x.tail and x.tail.strip() for x in node.iter()):
+                            raise Hold("unexpected_content")
                         if len(node.findall("parts")) > 1 or len(node.findall("addrs")) > 1:
                             raise Hold("duplicate_container")
                         item = event(node, cfg, snapshot, part, count)

@@ -1,6 +1,6 @@
 # Design specification · My messages
 
-**Decision proposed for myPKR · Personal Knowledge Record**  
+**Decision proposed for myPKR · Personal Knowledge Record**
 **Scope** — Search SMS and MMS from a compact SyncTech XML backup inside one existing vault. Preserve the phone evidence as historical correspondence. All endpoint, table and feature names in this document are proposed unless identified as existing.
 
 ## 1. Product behavior

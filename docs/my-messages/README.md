@@ -4,7 +4,7 @@
 
 Add private search for an owner's phone backup to the existing myPKR application. Keep the conversation attached to its source. A person should be able to find a phrase, identify who sent it, read the nearby exchange and cite the original entry without sending anything to an AI provider.
 
-This directory contains specifications and fictional examples. It contains no production migration, credentials, personal archive, or production authorization. The proposed interface is version 1. The application baseline is v0.5.0 at [b1692e6](https://github.com/davidekissinger/david-personal-knowledge/commit/b1692e695a362c94c4a23406bcf1dcb9b4a5ea9f).
+This directory contains specifications, an [operator guide](OPERATIONS.md) and fictional examples. It contains no production migration, credentials, personal archive, or production authorization. The proposed interface is version 1. The application baseline is v0.5.0 at [b1692e6](https://github.com/davidekissinger/david-personal-knowledge/commit/b1692e695a362c94c4a23406bcf1dcb9b4a5ea9f).
 
 ## Use these files
 
@@ -16,9 +16,12 @@ This directory contains specifications and fictional examples. It contains no pr
 | [TESTS.md](TESTS.md) | Search examples, failure cases, isolation checks, recovery tests and measurable performance targets |
 | [fixtures](fixtures/) | Three synthetic XML backups and expected outcomes for baseline, overlap and conflicting content |
 
-## Suggested first GitHub task
+## Implementation status
 
-> Read AGENTS.md, docs/DESIGN.md, docs/ADR-001-MODULAR-VAULTS-AND-UPGRADES.md, docs/VAULT_FOUNDATION.md, docs/CHATGPT_IMPORT.md and this directory. Implement MM-01 and MM-02 in a feature branch, using synthetic fixtures only. Extend the existing operator process with a typed SMS Backup & Restore adapter and a dry run. Preserve each source occurrence and exact decoded text. Demonstrate rejection of unsafe input, repeat-run stability and a collision that requires review. Keep the existing ChatGPT and curated-record formats unchanged. Run the current application checks and the new Python tests. Return changed files, test results and remaining risks. Stop before any live data access, migration, production deployment or import.
+Version 0.6.0 implements the search build in MM-01 through MM-06. The release checks
+in MM-07 require a separate production review. The optional AI work in MM-08 remains
+out of scope. The original design and delivery plan are retained for traceability.
+The operator guide covers the implemented commands and current gates.
 
 ## Boundaries
 
