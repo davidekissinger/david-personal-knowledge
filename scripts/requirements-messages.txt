@@ -1,0 +1,2 @@
+defusedxml==0.7.1
+phonenumbers==9.0.22

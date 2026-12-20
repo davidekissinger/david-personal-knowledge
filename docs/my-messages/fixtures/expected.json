@@ -1,0 +1,161 @@
+{
+  "fictional": true,
+  "assumptions": [
+    "One synthetic phone stream",
+    "For this fixture m_id plus tr_id is a stable provider identity",
+    "Use America/New_York for dates",
+    "No user exclusions in the baseline"
+  ],
+  "base": {
+    "seen": 12,
+    "sms": 7,
+    "mms": 5,
+    "new": 12,
+    "withBody": 10,
+    "withoutBody": 2,
+    "received": 9,
+    "sent": 3,
+    "bodyPassages": 11,
+    "attachmentRecords": [
+      5,
+      6,
+      7
+    ],
+    "ignoredDataAttributesWithValue": 1,
+    "isolated": [
+      10
+    ],
+    "identicalTimeDistinct": [
+      4,
+      5,
+      6
+    ]
+  },
+  "replayBase": {
+    "new": 0,
+    "reused": 12
+  },
+  "overlapAfterBase": {
+    "seen": 5,
+    "new": 1,
+    "reused": 4,
+    "uniquePublishedAfter": 13
+  },
+  "conflictAfterBase": {
+    "seen": 1,
+    "new": 0,
+    "held": 1,
+    "published": false
+  },
+  "baseChecks": [
+    {
+      "input": {
+        "action": "search",
+        "query": "garden gate",
+        "mode": "phrase",
+        "order": "oldest"
+      },
+      "ordinals": [
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "garden gate",
+        "mode": "phrase",
+        "direction": "sent"
+      },
+      "ordinals": [
+        3
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "from": "2025-03-09",
+        "to": "2025-03-09",
+        "timeZone": "America/New_York"
+      },
+      "ordinalsUnordered": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "silver lantern",
+        "mode": "phrase"
+      },
+      "ordinals": [
+        9
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "30%_today",
+        "mode": "phrase"
+      },
+      "ordinals": [
+        8
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "🧭",
+        "mode": "phrase"
+      },
+      "ordinals": [
+        8
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "hasAttachment": true
+      },
+      "ordinalsUnordered": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "Group rehearsal at noon.",
+        "mode": "phrase"
+      },
+      "ordinals": [
+        4
+      ]
+    },
+    {
+      "input": {
+        "action": "search",
+        "query": "garden gate",
+        "mode": "words",
+        "participant": {
+          "by": "address",
+          "value": "+12025550143"
+        }
+      },
+      "ordinals": [
+        7
+      ]
+    }
+  ]
+}
