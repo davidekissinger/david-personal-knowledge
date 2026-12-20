@@ -1,4 +1,5 @@
 begin;
+set local lock_timeout = '4s';
 -- Stable invoker reads share one snapshot per request, including the revision.
 create function private.message_revision() returns text
 language sql stable security invoker set search_path='' as $$

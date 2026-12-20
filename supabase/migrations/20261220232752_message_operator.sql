@@ -1,5 +1,6 @@
 -- Operator-only workflow. Empty schema changes only. No application write grants.
 begin;
+set local lock_timeout = '4s';
 create function private.message_guard(who uuid, stream_key uuid) returns uuid
 language plpgsql security invoker set search_path='' as $$
 declare v uuid;
@@ -36,8 +37,8 @@ declare
  v uuid := private.message_guard(who,stream_key);
  sid uuid; gen bigint; run uuid := gen_random_uuid(); receipt private.message_batches;
  jobs private.message_jobs; state_now text; items jsonb; item jsonb; prior private.message_occurrences;
- rec uuid; decision text; problem text; at_time timestamptz; body text; party jsonb;
- added int := 0; non_imported int := 0; held int := 0; part_count int; pos int; part_text text;
+ rec uuid; decision text; problem text; at_time timestamptz; body text;
+ added int := 0; non_imported int := 0; held int := 0; earlier_snapshot boolean; pos int; part_text text;
 begin
  if batch_hash is distinct from encode(sha256(convert_to(payload,'UTF8')),'hex')
     or num not between 1 and batches or octet_length(payload)>524288 or batches>total then
@@ -80,6 +81,9 @@ begin
  if state_now<>'staging' or num>1 and not exists(
    select 1 from private.message_batches where release_id=rel and batch=num-1) then
    raise exception 'Batch order mismatch'; end if;
+ -- A first snapshot can contain indistinguishable legitimate sends. Preserve
+ -- all of them without probing the growing set of this snapshot's own rows.
+ earlier_snapshot := exists(select 1 from public.message_releases where source_id=sid and id<>rel);
  for item in select value from jsonb_array_elements(items) loop
    rec := null; problem := null; prior := null;
    if item?'reason' then
@@ -91,20 +95,20 @@ begin
      if item->>'provider' is not null then
        select * into prior from private.message_occurrences where source_id=sid and disposition='new'
         and provider=item->>'provider';
-       if found and prior.evidence is distinct from item->>'evidence' then problem := 'conflicting_identity';
+       if found and prior.evidence is distinct from decode(item->>'evidence','hex') then problem := 'conflicting_identity';
        elsif not found and exists (select 1 from private.message_occurrences where source_id=sid
-        and disposition='new' and evidence=item->>'evidence' and provider is null) then problem:='changed_identity';
+        and disposition='new' and evidence=decode(item->>'evidence','hex') and provider is null) then problem:='changed_identity';
        end if;
-     else
+     elsif earlier_snapshot then
        select * into prior from private.message_occurrences where source_id=sid and disposition='new'
-         and release_id<>rel and evidence=item->>'evidence' limit 1;
+         and release_id<>rel and evidence=decode(item->>'evidence','hex') limit 1;
        if found then
          if prior.provider is not null or (item->>'repeat')::boolean or item->>'body' is null
            or exists(select 1 from private.message_occurrences where source_id=sid and disposition='new'
-              and release_id<>rel and evidence=item->>'evidence' and record_id<>prior.record_id) then
+              and release_id<>rel and evidence=decode(item->>'evidence','hex') and record_id<>prior.record_id) then
           problem := 'ambiguous_replay'; end if;
        elsif exists(select 1 from private.message_occurrences where source_id=sid and disposition='new'
-           and release_id<>rel and slot=item->>'slot') then problem := 'changed_evidence';
+           and release_id<>rel and slot=decode(item->>'slot','hex')) then problem := 'changed_evidence';
        end if;
      end if;
      if prior.record_id is not null and not exists (
@@ -124,7 +128,8 @@ begin
        insert into public.records(id,owner_id,vault_id,source_id,external_id,record_type,title,occurred_at,
                version_label,content_hash,message_release_id,metadata)
        values(rec,who,v,sid,rec::text,'phone_message','Phone message',at_time,'messages-v1',
-          item->>'evidence',rel,jsonb_build_object('attachmentCounts',item->'counts'));
+          item->>'evidence',rel,case when item->'counts'='{}'::jsonb then '{}'::jsonb
+          else jsonb_build_object('attachmentCounts',item->'counts') end);
        insert into public.message_index(record_id,source_id,vault_id,owner_id,release_id,occurred_at,
          thread_id,thread_quality,channel,direction,label,subject,locator,attachment_kinds,body_state,normalized_body)
        values(rec,sid,v,who,rel,at_time,(item->>'thread')::uuid,item->>'quality',item->>'channel',
@@ -151,7 +156,7 @@ begin
    insert into private.message_occurrences(release_id,source_id,batch,part,ordinal,
        evidence,provider,slot,record_id,disposition,reason)
     values(rel,sid,num,(item->>'part')::int,(item->>'ordinal')::int,
-      item->>'evidence',item->>'provider',item->>'slot',rec,decision,problem);
+      decode(item->>'evidence','hex'),item->>'provider',decode(item->>'slot','hex'),rec,decision,problem);
  end loop;
  insert into public.import_runs(id,source_id,owner_id,vault_id,completed_at,status,records_seen,records_imported,records_failed)
  values(run,sid,who,v,now(),case when non_imported>0 then 'partial' else 'complete' end,jsonb_array_length(items),added,held);

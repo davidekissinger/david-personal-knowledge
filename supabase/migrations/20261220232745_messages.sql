@@ -1,5 +1,6 @@
 -- Additive, owner-only correspondence. No data or credentials in migrations.
 begin;
+set local lock_timeout = '4s';
 
 -- Only this zero-argument predicate needs to read auth.users. Do not grant
 -- the application's invoker functions or authenticated role access to Auth.
@@ -49,7 +50,7 @@ create table public.message_index (
  has_attachment boolean generated always as (cardinality(attachment_kinds)>0) stored,
  body_state text not null check(body_state in ('text','no_plain_text')),
  normalized_body text check(octet_length(normalized_body)<=196608),
- search_vector tsvector generated always as (to_tsvector('simple'::regconfig,normalized_body)) stored,
+ search_vector tsvector generated always as (strip(to_tsvector('simple'::regconfig,normalized_body))) stored,
  check ((body_state='text')=(normalized_body is not null)),
  unique(record_id,vault_id,owner_id),
  foreign key(record_id,source_id,vault_id,owner_id,occurred_at,release_id)
@@ -96,7 +97,7 @@ create table private.message_batches (
 create table private.message_occurrences (
  release_id uuid not null, source_id uuid not null, batch integer not null,
  part integer not null check(part>0), ordinal integer not null check(ordinal>0),
- evidence text, provider text, slot text, record_id uuid references public.records,
+ evidence bytea, provider text, slot bytea, record_id uuid references public.records,
  disposition text not null check(disposition in ('new','reused','excluded','held')),
  reason text, primary key(release_id,part,ordinal),
  check ((disposition in ('new','reused'))=(record_id is not null)),
@@ -107,9 +108,12 @@ create index message_batch_entries on private.message_occurrences(release_id,bat
 create index message_record_observations on private.message_occurrences(record_id);
 create unique index message_unambiguous_link on private.message_occurrences(release_id,record_id)
  where record_id is not null;
-create unique index message_provider on private.message_occurrences(source_id,provider) where disposition='new';
-create index message_fingerprint on private.message_occurrences(source_id,evidence) where disposition='new';
-create index message_slot on private.message_occurrences(source_id,slot) where disposition='new';
+create unique index message_provider on private.message_occurrences(source_id,provider)
+ where disposition='new' and provider is not null;
+-- A hash index is a candidate lookup. Compare the complete digest and
+-- the stream on every match. Private hashes retain all 32 bytes.
+create index message_fingerprint on private.message_occurrences using hash(evidence) where disposition='new';
+create index message_slot on private.message_occurrences using hash(slot) where disposition='new';
 
 do $$
 declare t regclass;
