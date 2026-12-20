@@ -56,7 +56,7 @@ begin
   or arg->>'channel' not in ('sms','mms') or arg->>'direction' not in ('sent','received')
   or (person is not null and (person-array['by','value']<>'{}' or coalesce(person->>'by','') not in ('name','address')
     or jsonb_typeof(person->'value') is distinct from 'string' or length(val) not between 1 and 200))
-  or (arg?'after' and (cursor_id is null or arg->'after'-array['id','revision']<>'{}'
+  or (arg?'after' and (cursor_id is null or (arg->'after')-array['id','revision']<>'{}'
       or jsonb_typeof(arg#>'{after,revision}') is distinct from 'string' or arg#>>'{after,revision}' !~ '^[A-Za-z0-9_-]{1,128}$'))
   or arg->>'from' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or arg->>'to' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
   or zone !~ '^(UTC|[A-Za-z_]+/[A-Za-z0-9_+/-]+)$'

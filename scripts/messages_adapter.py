@@ -323,3 +323,162 @@ def validate(path: Path):
         if p.is_symlink() or p.stat().st_mode & 0o077 or file_sha(p) != meta["files"][f]:
             raise ImportErrorSafe("Bundle verification failed.")
     return meta
+
+
+def sql_call(action: str, args, timeout=60):
+    # Only UUIDs, integers, known operations and hex-encoded values enter SQL.
+    if any(not re.fullmatch(r"[a-z0-9-]+", str(x)) for x in args):
+        raise ImportErrorSafe("Invalid operator parameters.")
+    encoded = ",".join(str(x) if type(x) is int else f"'{x}'" for x in args)
+    return (f"begin;\nset local lock_timeout='5s';\nset local statement_timeout='{timeout}s';\n"
+            f"select private.{action}({encoded});\ncommit;\n")
+
+
+def plan(path: Path, owner: UUID, review: dict, batch_size: int = 200):
+    root = private_dir(path)
+    meta = validate(root)
+    if (set(review) != {"manifest", "approved", "exclude"} or review["approved"] is not True
+            or review["manifest"] != file_sha(root / "manifest.json")
+            or not isinstance(review["exclude"], list) or not 1 <= batch_size <= 200):
+        raise ImportErrorSafe("A reviewed, matching manifest and inclusion scope are required.")
+    omit = set(review["exclude"])
+    if len(omit) != len(review["exclude"]):
+        raise ImportErrorSafe("Duplicate exclusion.")
+    repeated, conflicts = set(meta["repeated"]), set(meta["conflicts"])
+    snap = meta["snapshot"]
+    stream = UUID(meta["stream"])
+    rules = digest(meta["rules"])
+    rel = uuid5(owner, canonical([str(stream), snap]))
+    count = meta["stats"]["seen"]
+    prefix = [owner, stream, rel]
+    manifest = dict(owner=str(owner), stream=str(stream), release=str(rel), snapshot=snap, rules=rules,
+                    seen=count, profile=VERSION, review=digest(review), files={})
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        work = Path(tmp)
+        hashes = []
+
+        def flush(rows):
+            data = ("[" + ",".join(rows) + "]").encode()
+            hashes.append(sha(data))
+            (work / f"batch-{len(hashes):06d}.sql").write_bytes(data)
+
+        rows = []
+        size = 2
+        seen = 0
+        with (root / "events.ndjson").open(encoding="utf-8") as src:
+            for line in src:
+                item = json.loads(line)
+                seen += 1
+                key = f"{item['part']}:{item['ordinal']}"
+                if key in omit:
+                    omit.remove(key)
+                    item = dict(part=item["part"], ordinal=item["ordinal"], reason="excluded")
+                elif item.get("provider") in conflicts:
+                    item = dict(part=item["part"], ordinal=item["ordinal"], reason="id_collision")
+                elif "reason" not in item:
+                    item["repeat"] = item["evidence"] in repeated
+                data = canonical(item)
+                width = len(data.encode()) + 1
+                if rows and (size + width > 520000 or len(rows) >= batch_size):
+                    flush(rows)
+                    rows, size = [], 2
+                rows.append(data)
+                size += width
+        if omit or seen != count or validate(root) != meta:
+            raise ImportErrorSafe("Review or input changed.")
+        if rows:
+            flush(rows)
+        plan_hash = sha("".join(hashes).encode())
+        manifest["plan"] = plan_hash
+        manifest["batches"] = hashes
+        for i, h in enumerate(hashes, 1):
+            f = work / f"batch-{i:06d}.sql"
+            encoded = f.read_bytes().hex()
+            sql = sql_call("stage_messages_v1", prefix + [snap, rules, plan_hash, count, len(hashes), i, h, encoded])
+            sql = sql.replace(f"'{encoded}'", f"convert_from(decode('{encoded}','hex'),'UTF8')")
+            if len(sql.encode()) > 1024**2:
+                raise ImportErrorSafe("Oversized SQL batch.")
+            f.write_text(sql, encoding="utf-8")
+        for op in ("verify", "publish", "withdraw"):
+            (work / f"{op}.sql").write_text(sql_call("finish_messages_v1", prefix + [plan_hash, op], 300))
+        manifest["files"] = {f.name: file_sha(f) for f in work.iterdir()}
+        write_json(work / "receipt.json", manifest)
+        for f in work.iterdir():
+            f.chmod(0o600)
+        output = root / f"sql-{plan_hash}"
+        if output.exists():
+            if verify(output) != manifest:
+                raise ImportErrorSafe("Existing plan differs.")
+        else:
+            work.rename(output)
+    return output
+
+
+def verify(path: Path):
+    root = private_dir(path)
+    manifest = json.loads((root / "receipt.json").read_text())
+    if (root.name != "sql-" + manifest["plan"] or
+            sha("".join(manifest["batches"]).encode()) != manifest["plan"] or
+            set(manifest["files"]) != {f"batch-{i+1:06d}.sql" for i in range(len(manifest["batches"]))}
+            | {"verify.sql", "publish.sql", "withdraw.sql"}):
+        raise ImportErrorSafe("Invalid receipt.")
+    for name, h in manifest["files"].items():
+        f = root / name
+        if f.is_symlink() or f.stat().st_mode & 0o077 or file_sha(f) != h:
+            raise ImportErrorSafe("SQL file changed.")
+    return manifest
+
+
+def resume(path: Path, report: dict):
+    m = verify(path)
+    if report.get("release") != m["release"] or report.get("plan") != m["plan"]:
+        raise ImportErrorSafe("Check the release and plan before resuming.")
+    done = report["committed"]
+    if not isinstance(done, list) or m["batches"][:len(done)] != done:
+        raise ImportErrorSafe("Inconsistent database receipt.")
+    return dict(remaining=len(m["batches"])-len(done),
+                next=f"batch-{len(done)+1:06d}.sql" if len(done) < len(m["batches"]) else "verify.sql")
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest="action", required=True)
+    dry = actions.add_parser("dry-run")
+    dry.add_argument("parts", type=Path, nargs="+")
+    dry.add_argument("--output", type=Path, required=True)
+    dry.add_argument("--profile", type=Path, required=True)
+    for action in ("validate", "plan", "verify", "resume"):
+        cmd = actions.add_parser(action)
+        cmd.add_argument("directory", type=Path)
+        if action == "plan":
+            cmd.add_argument("--owner", type=UUID, required=True)
+            cmd.add_argument("--review", type=Path, required=True)
+        if action == "resume":
+            cmd.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    if args.action == "dry-run":
+        data = json.loads(outside_repository(args.profile).read_text())
+        trust = data.get("trust_mms_ids", False)
+        aliases = data.get("aliases", [])
+        if type(trust) is not bool or not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):
+            raise ImportErrorSafe("Check profile.")
+        cfg = Profile(UUID(data["stream"]), data["region"], data["zone"], tuple(aliases), trust)
+        root, meta = prepare(args.parts, cfg, args.output)
+        return dict(snapshot=meta["snapshot"], stats=meta["stats"], manifest=file_sha(root / "manifest.json"))
+    if args.action == "validate":
+        return validate(args.directory)["stats"]
+    if args.action == "plan":
+        dest = plan(args.directory, args.owner, json.loads(outside_repository(args.review).read_text()))
+        return dict(directory=dest.name, batches=len(verify(dest)["batches"]))
+    if args.action == "resume":
+        return resume(args.directory, json.loads(outside_repository(args.report).read_text()))
+    return dict(filesVerified=len(verify(args.directory)["files"]))
+
+
+if __name__ == "__main__":
+    try:
+        print(canonical(main()))
+    except Exception:
+        print("Stopped. Inspect the private input, limits, scope and receipt before retrying.", file=sys.stderr)
+        sys.exit(1)
